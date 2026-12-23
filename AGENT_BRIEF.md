@@ -1231,3 +1231,9 @@ Citare la sezione del brand kit pertinente quando informa una scelta di design.
   mostrato solo se `_noDots`. Il filtro Tutte/Con/Senza resta indipendente.
   `mappa_impresa_caricamento.html` non toccata (non ha l'alone NO).
   Verificato `node --check` su tutti gli script inline.
+- **rev.45** — Admin, dettaglio aggiornamento impresa. Bug: "Stato attuale"
+  errato con più righe stessa data (AUT/13/C: IN FIRMA RDS invece di INVIATO);
+  in `GET /api/admin/pending-updates` ora a parità di `DATA_ULTIMA_MODIFICA`
+  vince l'ultima riga del CSV. Nuovo `_attuale` (valori correnti dei campi
+  richiesti): `admin.html`, solo per `pending`, mostra in "Richiesta impresa"
+  i soli campi cambiati e il valore precedente in "Stato attuale".
