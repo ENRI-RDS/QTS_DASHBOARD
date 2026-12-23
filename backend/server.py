@@ -1718,7 +1718,12 @@ async def list_pending(
                 # è sbagliato (es. "26/03/2026" > "02/07/2026" lessicograficamente pur
                 # essendo antecedente). Serve un parsing esplicito a datetime.
                 _dum_dt = pd.to_datetime(rows["DATA_ULTIMA_MODIFICA"], format="%d/%m/%Y", errors="coerce")
-                row = rows.loc[_dum_dt.sort_values(ascending=False, na_position="last").index[0]]
+                # A parità di data vince l'ultima riga del file (lo storico è in
+                # ordine di inserimento: es. IN FIRMA RDS e INVIATO nello stesso giorno).
+                _max_dum = _dum_dt.max()
+                row = (rows[_dum_dt == _max_dum] if pd.notna(_max_dum) else rows).iloc[-1]
+                # Valori correnti dei soli campi richiesti, per il confronto in admin
+                ch["_attuale"] = {k: str(row.get(k, "") or "").strip() for k in (ch.get("fields") or {})}
                 ch["_stato_attuale"]     = str(row.get("STATO_PERMESSO", "") or "")
                 ch["_data_richiesta"]    = str(row.get("DATA_RICHIESTA", "") or "")
                 ch["_data_ult_mod"]      = str(row.get("DATA_ULTIMA_MODIFICA", "") or "")
