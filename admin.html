@@ -1107,7 +1107,7 @@
     const fieldLabels = {
       STATO_PERMESSO:'Nuovo stato', DATA_RICHIESTA:'Data richiesta',
       DATA_APPROVAZIONE:'Data approvazione', PRATICA:'Pratica', NOTE:'Note',
-      DATA_ULTIMA_MODIFICA:'Ultima modifica'
+      DATA_PREVISTA_RILASCIO:'Data prevista rilascio', DATA_ULTIMA_MODIFICA:'Ultima modifica'
     };
     // rev: raggruppa le righe di s.changes per PRATICA invece di renderizzare una
     // card per ogni tratta - su richiesta utente, una pratica che copre piu tratte
@@ -1191,8 +1191,20 @@
         'PROTOCOLLATO INTEGRAZIONE':'#436A93','IN REDAZIONE INTEGRAZIONE':'#1A7D99'
       }[statoAttuale] || 'var(--gray-700)';
 
+      // In attesa: mostra solo i campi che cambiano davvero. Per le submission già
+      // approvate il CSV contiene già i nuovi valori, quindi si mostra tutto.
+      const attuale = c._attuale;
+      const flagSiNo = ['POLIZZA ','CONVENZIONE','NULLA OSTA NECESSARIO'];
+      const norm = (k,v) => String(v ?? '').trim() || (flagSiNo.includes(k) ? 'NO' : '');
+      const soloDiff = s.status === 'pending' && !!attuale;
+      const campi = Object.entries(fields).filter(([k,v]) => !soloDiff || norm(k,v) !== norm(k,attuale[k]));
+      // Valore attuale dei campi modificati non già elencati sotto "Stato attuale"
+      const giaMostrati = ['STATO_PERMESSO','DATA_RICHIESTA','DATA_ULTIMA_MODIFICA','DATA_APPROVAZIONE','NULLA OSTA NECESSARIO','NOTE'];
+      const attualiExtra = !soloDiff ? '' : campi.filter(([k]) => !giaMostrati.includes(k)).map(([k]) =>
+        `<div class="detail-field"><span class="detail-field-key">${escapeHtml(fieldLabels[k]||k)}</span><span class="detail-field-val">${escapeHtml(norm(k,attuale[k])||'—')}</span></div>`).join('');
+
       // Campi richiesti dall'impresa
-      const colonneRichiesta = Object.entries(fields).map(([k,v]) => {
+      const colonneRichiesta = campi.map(([k,v]) => {
         const isStato = k === 'STATO_PERMESSO';
         const sc = isStato ? ({
           'OTTENUTO':'#1E9E6A','INVIATO':'#043F75','PROTOCOLLATO':'#1A7D99',
@@ -1227,6 +1239,7 @@
               ${daAttuale ? `<div class="detail-field"><span class="detail-field-key">Data approvazione</span><span class="detail-field-val">${escapeHtml(daAttuale)}</span></div>` : ''}
               ${noAttuale ? `<div class="detail-field"><span class="detail-field-key">Nulla Osta necessario</span><span class="detail-field-val" style="color:${noAttuale==='SI'?'var(--err)':'var(--gray-700)'};font-weight:${noAttuale==='SI'?'700':'400'}">${escapeHtml(noAttuale)}</span></div>` : ''}
               ${lunghezza && lunghezza !== '—' ? `<div class="detail-field"><span class="detail-field-key">Lunghezza${tratte.length>1?' totale':''}</span><span class="detail-field-val">${escapeHtml(String(lunghezza))} m</span></div>` : ''}
+              ${attualiExtra}
               ${!statoAttuale ? '<span style="color:var(--muted);font-size:11px">Dati non trovati nel CSV</span>' : ''}
             </div>
             <div class="detail-col-box" style="border-color:var(--retelit-mist);background:var(--bg-3)">
